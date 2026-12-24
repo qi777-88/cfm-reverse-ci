@@ -16,18 +16,18 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble GetLuaBytes
+      - name: Disassemble asset lookups
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x387ab0c --stop-address=0x387b400 UnityFramework > getluabytes.txt 2> err.txt || true
-          $OBJ -d --no-show-raw-insn --start-address=0x3898920 --stop-address=0x3899124 UnityFramework > dolua.txt 2>> err.txt || true
-          wc -l getluabytes.txt dolua.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x387d1ac --stop-address=0x387dc00 UnityFramework > assetlookup.txt 2> err.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3877f00 --stop-address=0x3878100 UnityFramework > luahelper.txt 2>> err.txt || true
+          wc -l assetlookup.txt luahelper.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: getluabytes
+          name: assetlookup
           path: |
-            getluabytes.txt
-            dolua.txt
+            assetlookup.txt
+            luahelper.txt
             err.txt
