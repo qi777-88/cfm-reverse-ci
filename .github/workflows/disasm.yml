@@ -1,0 +1,35 @@
+name: disasm
+on:
+  workflow_dispatch:
+jobs:
+  dis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh release download analysis-inputs --repo qi777-88/cfm-chams-pack -p UnityFramework -p global-metadata.dat --clobber
+          ls -lh UnityFramework global-metadata.dat
+      - name: Install llvm
+        run: |
+          if ! command -v llvm-objdump >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
+          fi
+          which llvm-objdump llvm-objdump-18 2>/dev/null || true
+          ls /usr/bin/llvm-objdump* /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null || true
+      - name: Disassemble ReGengProcessor
+        run: |
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          echo "using $OBJ"
+          $OBJ -d --no-show-raw-insn --start-address=0x8052384 --stop-address=0x8053a00 UnityFramework > regengprocessor.txt 2> regeng_err.txt || true
+          wc -l regengprocessor.txt; head -40 regengprocessor.txt; tail -5 regeng_err.txt
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: disasm
+          path: |
+            regengprocessor.txt
+            regeng_err.txt
