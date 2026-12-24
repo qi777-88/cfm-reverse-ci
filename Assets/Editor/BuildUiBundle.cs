@@ -34,7 +34,7 @@ public static class BuildUiBundle
         AddButton(bg.transform, "关闭", -50);
         AddText(bg.transform, "QZ 文件替换测试版", 22, new Vector2(0, -320), new Vector2(500, 40));
 
-        PrefabUtility.SaveAsPrefabAsset(root, "Assets/QZSocialFold.prefab");
+        PrefabUtility.SaveAsPrefabAsset(root, "Assets/SocialFold.prefab");
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
@@ -43,7 +43,7 @@ public static class BuildUiBundle
         var manifest = BuildPipeline.BuildAssetBundles(dir,
             new[] { new AssetBundleBuild {
                 assetBundleName = "qz_menu.unity3d",
-                assetNames = new[] { "Assets/QZSocialFold.prefab" } } },
+                assetNames = new[] { "Assets/SocialFold.prefab" } } },
             BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.iOS);
         Debug.Log("QZ UI bundle built: " + (manifest != null));
     }
