@@ -11,26 +11,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           gh release download analysis-inputs --repo qi777-88/cfm-chams-pack -p UnityFramework -p global-metadata.dat --clobber
-          ls -lh UnityFramework global-metadata.dat
       - name: Install llvm
         run: |
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-          which llvm-objdump llvm-objdump-18 2>/dev/null || true
-      - name: Disassemble AESHelper
+      - name: Disassemble callers
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          echo "using $OBJ"
-          $OBJ -d --no-show-raw-insn --start-address=0x7feee6c --stop-address=0x7fef620 UnityFramework > aeshelper.txt 2> err1.txt || true
-          $OBJ -d --no-show-raw-insn --start-address=0x7ff13ac --stop-address=0x7ff1c00 UnityFramework > aeshelper_init.txt 2>> err1.txt || true
-          wc -l aeshelper.txt aeshelper_init.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x8c9d448 --stop-address=0x8c9d900 UnityFramework > callers1.txt 2> err.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x8cf6dec --stop-address=0x8cf7300 UnityFramework > callers2.txt 2>> err.txt || true
+          wc -l callers1.txt callers2.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aes-disasm
+          name: callers-disasm
           path: |
-            aeshelper.txt
-            aeshelper_init.txt
-            err1.txt
+            callers1.txt
+            callers2.txt
+            err.txt
