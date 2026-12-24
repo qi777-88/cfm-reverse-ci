@@ -16,18 +16,16 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble outline funcs
+      - name: Disassemble config manager
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x8034b40 --stop-address=0x8034d00 UnityFramework > forbid.txt 2> err.txt || true
-          $OBJ -d --no-show-raw-insn --start-address=0x80071dc --stop-address=0x8007700 UnityFramework > mpoutline.txt 2>> err.txt || true
-          wc -l forbid.txt mpoutline.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x7fe3b40 --stop-address=0x7fe3f00 UnityFramework > cfgmgr.txt 2> err.txt || true
+          wc -l cfgmgr.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: outlinefuncs
+          name: cfgmgr
           path: |
-            forbid.txt
-            mpoutline.txt
+            cfgmgr.txt
             err.txt
