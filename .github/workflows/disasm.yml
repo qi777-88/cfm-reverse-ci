@@ -16,16 +16,16 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble fold button controller
+      - name: Disassemble aim assist
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x4e11940 --stop-address=0x4e13d00 UnityFramework > foldbtn.txt 2> err.txt || true
-          wc -l foldbtn.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x7f84e20 --stop-address=0x7f85800 UnityFramework > aimassist.txt 2> err.txt || true
+          wc -l aimassist.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: foldbtn
+          name: aimassist
           path: |
-            foldbtn.txt
+            aimassist.txt
             err.txt
