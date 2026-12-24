@@ -16,16 +16,16 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble controller
+      - name: Disassemble firstclass controller
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x6ed6c24 --stop-address=0x6ed9a00 UnityFramework > regengctrl.txt 2> err.txt || true
-          wc -l regengctrl.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x6ededd4 --stop-address=0x6ee1a70 UnityFramework > firstclass.txt 2> err.txt || true
+          wc -l firstclass.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: regengctrl
+          name: firstclass
           path: |
-            regengctrl.txt
+            firstclass.txt
             err.txt
