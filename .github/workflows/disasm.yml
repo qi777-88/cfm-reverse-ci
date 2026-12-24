@@ -16,20 +16,18 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble lua
+      - name: Disassemble GetLuaBytes
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x3897ef0 --stop-address=0x3899600 UnityFramework > luastatemanager.txt 2> err.txt || true
-          $OBJ -d --no-show-raw-insn --start-address=0x3312b40 --stop-address=0x3312f00 UnityFramework > luastate.txt 2>> err.txt || true
-          $OBJ -d --no-show-raw-insn --start-address=0x3875d28 --stop-address=0x3876200 UnityFramework > assetloader_lua.txt 2>> err.txt || true
-          wc -l luastatemanager.txt luastate.txt assetloader_lua.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x387ab0c --stop-address=0x387b400 UnityFramework > getluabytes.txt 2> err.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3898920 --stop-address=0x3899124 UnityFramework > dolua.txt 2>> err.txt || true
+          wc -l getluabytes.txt dolua.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lua-disasm
+          name: getluabytes
           path: |
-            luastatemanager.txt
-            luastate.txt
-            assetloader_lua.txt
+            getluabytes.txt
+            dolua.txt
             err.txt
