@@ -16,16 +16,18 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble LoadTextConfig
+      - name: Disassemble paths
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x7fe431c --stop-address=0x7fe4b00 UnityFramework > loadtext.txt 2> err.txt || true
-          wc -l loadtext.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x7feafb4 --stop-address=0x7feb200 UnityFramework > abpath.txt 2> err.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x7fe4a40 --stop-address=0x7fe4aa8 UnityFramework > cachepath.txt 2>> err.txt || true
+          wc -l abpath.txt cachepath.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: loadtext
+          name: paths
           path: |
-            loadtext.txt
+            abpath.txt
+            cachepath.txt
             err.txt
