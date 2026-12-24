@@ -16,16 +16,20 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble firstclass controller
+      - name: Disassemble lua
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x6ededd4 --stop-address=0x6ee1a70 UnityFramework > firstclass.txt 2> err.txt || true
-          wc -l firstclass.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x3897ef0 --stop-address=0x3899600 UnityFramework > luastatemanager.txt 2> err.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3312b40 --stop-address=0x3312f00 UnityFramework > luastate.txt 2>> err.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3875d28 --stop-address=0x3876200 UnityFramework > assetloader_lua.txt 2>> err.txt || true
+          wc -l luastatemanager.txt luastate.txt assetloader_lua.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: firstclass
+          name: lua-disasm
           path: |
-            firstclass.txt
+            luastatemanager.txt
+            luastate.txt
+            assetloader_lua.txt
             err.txt
