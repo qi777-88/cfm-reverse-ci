@@ -16,16 +16,16 @@ jobs:
           if ! command -v llvm-objdump >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
-      - name: Disassemble pandora frame
+      - name: Disassemble GM panel handlers
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x7b5d150 --stop-address=0x7b5d450 UnityFramework > pandora_frame.txt 2> err.txt || true
-          wc -l pandora_frame.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x7962b50 --stop-address=0x7962f00 UnityFramework > gm_panel.txt 2> err.txt || true
+          wc -l gm_panel.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pandora-frame
+          name: gm-panel
           path: |
-            pandora_frame.txt
+            gm_panel.txt
             err.txt
