@@ -18,18 +18,19 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
           fi
           which llvm-objdump llvm-objdump-18 2>/dev/null || true
-          ls /usr/bin/llvm-objdump* /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null || true
-      - name: Disassemble ReGengProcessor
+      - name: Disassemble AESHelper
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
           echo "using $OBJ"
-          $OBJ -d --no-show-raw-insn --start-address=0x8052384 --stop-address=0x8053a00 UnityFramework > regengprocessor.txt 2> regeng_err.txt || true
-          wc -l regengprocessor.txt; head -40 regengprocessor.txt; tail -5 regeng_err.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x7feee6c --stop-address=0x7fef620 UnityFramework > aeshelper.txt 2> err1.txt || true
+          $OBJ -d --no-show-raw-insn --start-address=0x7ff13ac --stop-address=0x7ff1c00 UnityFramework > aeshelper_init.txt 2>> err1.txt || true
+          wc -l aeshelper.txt aeshelper_init.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: disasm
+          name: aes-disasm
           path: |
-            regengprocessor.txt
-            regeng_err.txt
+            aeshelper.txt
+            aeshelper_init.txt
+            err1.txt
