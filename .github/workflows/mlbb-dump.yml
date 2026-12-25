@@ -1,0 +1,55 @@
+name: MLBB IL2CPP Dump
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        required: false
+        default: mlbb-il2cpp-dump
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Setup .NET 6
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p mlbb_cn_inputs.zip --clobber
+          unzip -o mlbb_cn_inputs.zip -d inputs
+          ls -lh inputs
+      - name: Download Il2CppDumper
+        run: |
+          curl -L -o dumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
+          unzip -o dumper.zip -d dumper
+          ls -lh dumper | head
+      - name: Configure and run
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          import json
+          p='dumper/config.json'
+          c=json.load(open(p))
+          c.update({'RequireAnyKey':False,'GenerateDummyDll':False,'DumpAttribute':False,'DumpProperty':False,'DumpFieldOffset':True,'DumpMethodOffset':True,'GenerateStruct':True})
+          json.dump(c,open(p,'w'),indent=2)
+          print(c)
+          PY
+          mkdir -p out
+          set +e
+          dotnet dumper/Il2CppDumper.dll inputs/UnityFramework inputs/global-metadata-v24.dat out 2>&1 | tee dump.log
+          echo "EXIT=${PIPESTATUS[0]}" | tee exit.txt
+          ls -lah out || true
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.label }}
+          path: |
+            out
+            dump.log
+            exit.txt
