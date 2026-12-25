@@ -54,7 +54,7 @@ typedef struct {
     int markerSize;
 } QZConfig;
 
-static QZConfig g_cfg = {0,1,1,1,1,1,1,1,0,1,0,0,0,0,33,0,0,0,0,0};
+static QZConfig g_cfg = {0,1,1,1,1,1,1,1,0,1,0,0,0,33,0,0,0,0,0};
 static QZFrame g_frame;
 
 // IL2CPP API pointers (all resolved from RTLD_DEFAULT; UnityFramework exports them).
