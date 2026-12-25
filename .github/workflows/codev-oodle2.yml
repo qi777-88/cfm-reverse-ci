@@ -1,0 +1,50 @@
+name: CodeV Oodle2
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        required: true
+jobs:
+  oodle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: build unoodle
+        run: |
+          git clone --depth 1 https://github.com/lvlvllvlvllvlvl/oozextract /tmp/oozextract
+          cd /tmp/oozextract
+          cargo build --release --features cli
+      - name: brute offsets
+        run: |
+          python3 - <<'PY'
+          import subprocess, os, tempfile, struct
+          BIN='/tmp/oozextract/target/release/unoodle'
+          os.makedirs('out',exist_ok=True)
+          for f in ['idx_orig','idx_cheat']:
+              data=open('data/%s.bin'%f,'rb').read()
+              # also zuc-word-xor variant
+              ZUC=bytes.fromhex("92 8C F0 D1 1A 5B 85 01 3A 9F 85 14 0F BE 47 0B B6 81 5A 17 B8 7C A6 FC 7E 03 A9 F2 E5 C4 FC 08 A5 FF 40 3F 01 88 CE 46 D3 D7 D0 94 1A 0F D5 0A 5A A1 15 D3 EC BD 0C 1A C6 06 F1 A2 6E 8A 23 40")
+              zu=list(struct.unpack('<16I',ZUC))
+              variants={'raw':data}
+              z=bytearray(data)
+              for off in range(0,len(z)-3,4):
+                  k=(off//4+2)&0xF
+                  w=struct.unpack_from('<I',z,off)[0]^zu[k]
+                  struct.pack_into('<I',z,off,w)
+              variants['zuc']=bytes(z)
+              for vn,blob in variants.items():
+                  for off in range(0, 1024):
+                      p='/tmp/slice.bin'; open(p,'wb').write(blob[off:])
+                      r=subprocess.run([BIN,p,'--length','256','--header','0','-o','/tmp/o.bin','-v'],capture_output=True)
+                      if r.returncode==0:
+                          out=open('/tmp/o.bin','rb').read()
+                          print('OK',f,vn,off,len(out),out[:64].hex(),flush=True)
+                          open('out/%s_%s_%d.bin'%(f,vn,off),'wb').write(out)
+          print('done',flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.label }}
+          path: out
