@@ -20,13 +20,13 @@ jobs:
       - name: Disassemble
         run: |
           OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
-          $OBJ -d --no-show-raw-insn --start-address=0x101606000 --stop-address=0x101607400 CodeV_main > codev_mountpaks2.txt 2> err.txt || true
-          wc -l codev_mountpaks2.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x1008e3a00 --stop-address=0x1008e4200 CodeV_main > codev_oodle.txt 2> err.txt || true
+          wc -l codev_oodle.txt
       - name: Upload
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: codev-mountpaks2
+          name: codev-oodle
           path: |
-            codev_mountpaks2.txt
+            codev_oodle.txt
             err.txt
