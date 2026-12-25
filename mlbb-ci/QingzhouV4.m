@@ -961,7 +961,7 @@ static void qz_draw_esp(CGContextRef ctx, CGRect b) {
 - (void)tick {
     if (!_installed) return;
     // 1) 运行时就绪后（启动完成 + 1.0s）再接入 IL2CPP；失败则每秒重试一次
-    if (!_il2cppReady) {
+    if (!g_il2cppReady) {
         if (_launched && (CACurrentMediaTime() - _launchTime) > 1.0) {
             if (_initThrottle <= 0) {
                 _initThrottle = 60;
