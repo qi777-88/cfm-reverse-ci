@@ -55,6 +55,7 @@ typedef struct {
 } QZConfig;
 
 static QZConfig g_cfg = {0,1,1,1,1,1,1,1,0,1,0,0,0,33,0,0,0,0,0};
+static void *g_localLogic = NULL;
 static QZFrame g_frame;
 
 // IL2CPP API pointers (all resolved from RTLD_DEFAULT; UnityFramework exports them).
@@ -341,6 +342,9 @@ static void qz_update_frame(void) {
                 if (s && *(uint8_t *)((char *)s + 0x260)) { localShow = s; break; }
             }
         }
+        if (localShow) {
+            g_localLogic = *(void **)((char *)localShow + 0x3d8);
+        }
         if (localShow && cam) {
             Vec3 lh = {0};
             if (qz_invoke_vec3(localShow, g_mGetHead, NULL, &lh)) {
@@ -395,9 +399,11 @@ static void qz_update_frame(void) {
 
 static void qz_aim_update(void) {
     if (!g_cfg.aimEnabled || !g_il2cppReady) return;
-    void *lm = qz_static_object(g_clsLogicManager, 0x38);
-    if (!lm) return;
-    void *localLogic = *(void **)((char *)lm + 0x208);
+    void *localLogic = g_localLogic;
+    if (!localLogic) {
+        void *lm = qz_static_object(g_clsLogicManager, 0x38);
+        if (lm) localLogic = *(void **)((char *)lm + 0x208);
+    }
     if (!localLogic) return;
     QZEntity *best = NULL;
     for (int i = 0; i < g_frame.count; i++) {
@@ -726,6 +732,7 @@ static UIWindow *g_buttonWindow = nil;
     if (key && key != g_overlayWindow && key != g_buttonWindow) self.prevKeyWindow = key;
     self.menuOpen = YES;
     g_cfg.menuOpen = 1;
+    g_overlayView.userInteractionEnabled = YES;
     g_overlayWindow.userInteractionEnabled = YES;
     [g_overlayWindow makeKeyAndVisible];
     [self setNeedsDisplay];
@@ -733,6 +740,7 @@ static UIWindow *g_buttonWindow = nil;
 - (void)closeMenu {
     self.menuOpen = NO;
     g_cfg.menuOpen = 0;
+    g_overlayView.userInteractionEnabled = NO;
     g_overlayWindow.userInteractionEnabled = NO;
     if (self.prevKeyWindow) [self.prevKeyWindow makeKeyAndVisible];
     else [g_buttonWindow makeKeyAndVisible];
