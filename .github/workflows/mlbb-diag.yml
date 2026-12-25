@@ -36,6 +36,7 @@ jobs:
           sudo apt-get install -y -qq ldid
           echo "ldid_rc=$?"
           command -v ldid && ldid -h 2>&1 | head -8
+          exit 0
       - name: Disassemble UnityFramework
         run: |
           mkdir -p out
