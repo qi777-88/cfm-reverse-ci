@@ -32,6 +32,16 @@ jobs:
         run: |
           set -o pipefail
           python3 - <<'PY'
+          import struct
+          p='inputs/global-metadata-v24.dat'
+          b=bytearray(open(p,'rb').read())
+          img_off,img_size=struct.unpack_from('<II',b,8+20*8)
+          for i in range(img_size//40):
+              struct.pack_into('<II',b,img_off+i*40+32,0,0)
+          open(p,'wb').write(b)
+          print('zeroed image customAttribute ranges',img_size//40)
+          PY
+          python3 - <<'PY'
           import json
           p='dumper/config.json'
           c=json.load(open(p))
