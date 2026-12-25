@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Setup .NET 6
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 8.0.x
       - name: Download inputs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -23,10 +23,10 @@ jobs:
           gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p mlbb_cn_inputs.zip --clobber
           unzip -o mlbb_cn_inputs.zip -d inputs
           ls -lh inputs
-      - name: Download Il2CppDumper
+      - name: Build Il2CppDumper from source
         run: |
-          curl -L -o dumper.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip
-          unzip -o dumper.zip -d dumper
+          git clone --depth 1 --branch v6.7.46 https://github.com/Perfare/Il2CppDumper.git src
+          dotnet build src/Il2CppDumper/Il2CppDumper.csproj -c Release -f net8.0 -o dumper
           ls -lh dumper | head
       - name: Configure and run
         run: |
