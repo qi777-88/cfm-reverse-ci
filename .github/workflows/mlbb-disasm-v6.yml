@@ -1,0 +1,38 @@
+name: MLBB Disasm V6
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p mlbb_cn_inputs.zip --clobber
+          unzip -o mlbb_cn_inputs.zip -d inputs
+      - name: Install llvm
+        run: |
+          command -v llvm-objdump || sudo apt-get update -qq && sudo apt-get install -y -qq llvm
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          echo "OBJ=$OBJ" >> $GITHUB_ENV
+      - name: Disassemble MTC camera and UI position
+        run: |
+          mkdir -p out
+          D() { name=$1; start=$2; stop=$3; $OBJ -d --no-show-raw-insn --start-address=$start --stop-address=$stop inputs/UnityFramework > out/$name.txt 2>&1 || true; }
+          D CamAcc_WorldToScreenPoint 0x42882b4 0x4288600
+          D TranAcc_GetPosition 0x4289138 0x4289300
+          D Unity_GetUIPosByBindPt 0x531c318 0x531c700
+          D UpdateSyncField_Pos 0x21d2b7c 0x21d2d80
+          D OnUpdate 0x21c0d2c 0x21c1500
+          D Unity_Pos 0x5305388 0x5305600
+          wc -l out/*.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlbb-disasm-v6
+          path: out
