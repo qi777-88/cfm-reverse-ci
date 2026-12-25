@@ -1,0 +1,34 @@
+name: CodeV Oodle
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        required: true
+jobs:
+  oodle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: build unoodle
+        run: |
+          git clone --depth 1 https://github.com/lvlvllvlvllvlvl/oozextract /tmp/oozextract
+          cd /tmp/oozextract
+          cargo build --release --features cli
+          ls -l target/release/unoodle
+      - name: run
+        run: |
+          BIN=/tmp/oozextract/target/release/unoodle
+          mkdir -p out
+          for f in idx_orig idx_cheat; do
+            for L in 256 4096 16384 65536 262144; do
+              echo "=== $f len $L ==="
+              $BIN data/$f.bin --length $L --header 0 -o out/${f}_${L}.bin --verbose 2>&1 | tail -5 || true
+            done
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.label }}
+          path: out
