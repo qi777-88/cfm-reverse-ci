@@ -22,6 +22,23 @@ jobs:
           find sdk -maxdepth 4 -name iPhoneOS.sdk -type d
           SDK=$(find sdk -maxdepth 4 -name iPhoneOS.sdk -type d | head -1)
           echo "SDK=$SDK" >> $GITHUB_ENV
+          python3 - <<'PY'
+          import glob, re
+          n=0
+          for p in glob.glob('sdk/**/*.tbd', recursive=True):
+              s=open(p,'r',errors='ignore').read()
+              if 'arm64e' not in s: continue
+              s=s.replace('arm64e.x1-ios','arm64-ios').replace('arm64e-ios','arm64-ios')
+              def dedupe(m):
+                  vals=[]
+                  for x in m.group(1).split(','):
+                      x=x.strip()
+                      if x and x not in vals: vals.append(x)
+                  return 'targets: [ ' + ', '.join(vals) + ' ]'
+              s=re.sub(r'targets:\s*\[([^\]]*)\]', dedupe, s, count=1)
+              open(p,'w').write(s); n+=1
+          print('patched tbd', n)
+          PY
       - name: Build dylib
         run: |
           set -o pipefail
