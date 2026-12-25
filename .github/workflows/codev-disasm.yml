@@ -1,0 +1,32 @@
+name: CodeV Disasm
+on:
+  workflow_dispatch:
+jobs:
+  dis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh release download analysis-inputs --repo qi777-88/cfm-chams-pack -p CodeV_main --clobber
+          ls -lh CodeV_main
+      - name: Install llvm
+        run: |
+          if ! command -v llvm-objdump >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
+          fi
+      - name: Disassemble
+        run: |
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          $OBJ -d --no-show-raw-insn --start-address=0x27e5000 --stop-address=0x27e7000 CodeV_main > codev_pakref.txt 2> err.txt || true
+          wc -l codev_pakref.txt
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codev-pakref
+          path: |
+            codev_pakref.txt
+            err.txt
