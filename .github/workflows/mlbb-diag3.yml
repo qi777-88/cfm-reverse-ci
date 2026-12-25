@@ -1,0 +1,46 @@
+name: MLBB Crash Diagnostics 3
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        required: false
+        default: diag3
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p mlbb_cn_inputs.zip --clobber
+          unzip -o mlbb_cn_inputs.zip -d inputs
+          ls -lh inputs
+      - name: Disassemble UnityFramework
+        run: |
+          mkdir -p out
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          echo "OBJ=$OBJ"
+          $OBJ -d --no-show-raw-insn --start-address=0x78548b0 --stop-address=0x7854960 inputs/UnityFramework > out/il2cpp_attach_classinit.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3d93014 --stop-address=0x3d93120 inputs/UnityFramework > out/il2cpp_asm_load.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x77903bc --stop-address=0x7790520 inputs/UnityFramework > out/il2cpp_init_impl.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3d7f5e0 --stop-address=0x3d7f640 inputs/UnityFramework > out/op_new.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x77903bc --stop-address=0x7790520 inputs/UnityFramework > out/il2cpp_init_impl2.txt 2>&1 || true
+          wc -l out/*.txt
+      - name: Disassemble dylib
+        run: |
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          ls -la mlbb-ci/
+          $OBJ -d --no-show-raw-insn --start-address=0x7bf0 --stop-address=0x8300 mlbb-ci/qingzhou-v1-crash.dylib > out/dylib_ctor.txt 2>&1 || true
+          $OBJ -p mlbb-ci/qingzhou-v1-crash.dylib > out/dylib_all.txt 2>&1 || true
+          wc -l out/*.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.label }}
+          path: out
