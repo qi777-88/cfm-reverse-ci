@@ -1,0 +1,33 @@
+name: MLBB Resource7z Inspect
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p Resources4-1.dat --clobber
+          ls -lh Resources4-1.dat
+      - name: Install 7z
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full
+      - name: Test archive
+        run: |
+          set +e
+          echo '=== normal list ===' | tee result.txt
+          7z l -slt Resources4-1.dat >> result.txt 2>&1
+          echo "normal_exit=$?" | tee -a result.txt
+          echo '=== normal list short ===' | tee -a result.txt
+          7z l Resources4-1.dat >> result.txt 2>&1
+          echo "short_exit=$?" | tee -a result.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlbb-7z-result
+          path: result.txt
