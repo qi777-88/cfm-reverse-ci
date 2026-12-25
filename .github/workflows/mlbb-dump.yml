@@ -35,11 +35,24 @@ jobs:
           import struct
           p='inputs/global-metadata-v24.dat'
           b=bytearray(open(p,'rb').read())
-          img_off,img_size=struct.unpack_from('<II',b,8+20*8)
-          for i in range(img_size//40):
-              struct.pack_into('<II',b,img_off+i*40+32,0,0)
+          # Standard v24.2 header pairs, mapped to the custom metadata's sections.
+          # offsets already shifted +12 in the normalized file.
+          mapping=[
+              (22,0x1c9c00c,0x598),   # metadataUsageLists (custom P23)
+              (23,0x1c9a12c,0x1ee0),  # metadataUsagePairs (custom P22)
+              (24,0x1d18c34,0xbb90),  # fieldRefs (custom P26)
+              (25,0x1d247c4,0x6e90),  # referencedAssemblies (custom P27)
+              (26,0x1c9c5a4,0x70080), # attributesInfo (custom P24)
+              (27,0x1d0c624,0xc610),  # attributeTypes (custom P25)
+              (28,0,0),               # unresolvedVirtualCallParameterTypes
+              (29,0,0),               # unresolvedVirtualCallParameterRanges
+              (30,0,0),               # windowsRuntimeTypeNames
+              (31,0x1d2b654,0x2c0c),  # exportedTypeDefinitions (custom P29)
+          ]
+          for idx,off,size in mapping:
+              struct.pack_into('<II',b,8+idx*8,off,size)
           open(p,'wb').write(b)
-          print('zeroed image customAttribute ranges',img_size//40)
+          print('mapped optional metadata sections')
           PY
           python3 - <<'PY'
           import json
