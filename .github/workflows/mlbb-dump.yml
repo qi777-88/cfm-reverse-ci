@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Setup .NET 8
+      - name: Setup .NET 6
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 6.0.x
       - name: Download inputs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -26,7 +26,7 @@ jobs:
       - name: Build Il2CppDumper from source
         run: |
           git clone --depth 1 --branch v6.7.46 https://github.com/Perfare/Il2CppDumper.git src
-          dotnet build src/Il2CppDumper/Il2CppDumper.csproj -c Release -f net8.0 -o dumper
+          dotnet build src/Il2CppDumper/Il2CppDumper.csproj -c Release -f net6.0 -o dumper
           ls -lh dumper | head
       - name: Configure and run
         run: |
