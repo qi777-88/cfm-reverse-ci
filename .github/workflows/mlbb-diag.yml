@@ -1,0 +1,55 @@
+name: MLBB Crash Diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        required: false
+        default: diag
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p mlbb_cn_inputs.zip --clobber
+          unzip -o mlbb_cn_inputs.zip -d inputs
+          ls -lh inputs
+      - name: Install llvm
+        run: |
+          set +e
+          command -v llvm-objdump || command -v llvm-objdump-18 || true
+          if ! command -v llvm-objdump >/dev/null 2>&1 && ! command -v llvm-objdump-18 >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq llvm || true
+          fi
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          echo "OBJ=$OBJ" >> $GITHUB_ENV
+          $OBJ --version | head -2
+      - name: Probe ldid
+        run: |
+          set +e
+          apt-cache policy ldid
+          sudo apt-get install -y -qq ldid
+          echo "ldid_rc=$?"
+          command -v ldid && ldid -h 2>&1 | head -8
+      - name: Disassemble UnityFramework
+        run: |
+          mkdir -p out
+          D="$OBJ -d --no-show-raw-insn --no-leading-addr"
+          $OBJ -d --no-show-raw-insn --start-address=0x40189c0 --stop-address=0x4018a60 inputs/UnityFramework > out/il2cpp_domain_api.txt 2> out/err1.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x4019df4 --stop-address=0x4019e60 inputs/UnityFramework > out/il2cpp_runtime_invoke.txt 2> out/err2.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x7853f78 --stop-address=0x7854100 inputs/UnityFramework > out/il2cpp_init_attach.txt 2> out/err3.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x5f264bc --stop-address=0x5f26900 inputs/UnityFramework > out/BattleManager_cctor.txt 2> out/err4.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x48f4f50 --stop-address=0x48f5200 inputs/UnityFramework > out/LogicBattleManager_cctor.txt 2> out/err5.txt
+          $OBJ -d --no-show-raw-insn --start-address=0x531d2b4 --stop-address=0x531d400 inputs/UnityFramework > out/ShowEntity_cctor.txt 2> out/err6.txt
+          wc -l out/*.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.label }}
+          path: out
