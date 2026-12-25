@@ -1,0 +1,29 @@
+name: MLBB Dylib Build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arm64 iOS dylib
+        run: |
+          set -o pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=13.0 -dynamiclib -fobjc-arc -fblocks -O2 -isysroot "$SDK" -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -Wl,-undefined,dynamic_lookup -o libqingzhou.dylib mlbb-ci/QingzhouOverlay.m 2>&1 | tee build.log
+          ls -lh libqingzhou.dylib
+          file libqingzhou.dylib
+          codesign -s - --force libqingzhou.dylib || true
+          codesign -dv libqingzhou.dylib 2>&1 | tee -a build.log || true
+          otool -L libqingzhou.dylib | tee -a build.log
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlbb-qingzhou-dylib
+          path: |
+            libqingzhou.dylib
+            build.log
