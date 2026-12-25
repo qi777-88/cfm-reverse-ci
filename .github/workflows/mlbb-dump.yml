@@ -28,6 +28,25 @@ jobs:
           git clone --depth 1 --branch v6.7.46 https://github.com/Perfare/Il2CppDumper.git src
           dotnet build src/Il2CppDumper/Il2CppDumper.csproj -c Release -f net6.0 -o dumper
           ls -lh dumper | head
+      - name: Patch dumper for custom metadata registration
+        run: |
+          python3 - <<'PY'
+          p='src/Il2CppDumper/Il2Cpp/Il2Cpp.cs'
+          s=open(p).read()
+          needle='''            if (Version > 16 && Version < 27)
+            {
+                metadataUsages = MapVATR<ulong>(pMetadataRegistration.metadataUsages, metadataUsagesCount);
+            }'''
+          repl='''            if (Version > 16 && Version < 27)
+            {
+                // MLBB custom build has no metadataUsages pair in Il2CppMetadataRegistration.
+                metadataUsages = Array.Empty<ulong>();
+            }'''
+          assert needle in s, 'needle missing'
+          open(p,'w').write(s.replace(needle,repl))
+          print('patched metadataUsages read')
+          PY
+          dotnet build src/Il2CppDumper/Il2CppDumper.csproj -c Release -f net6.0 -o dumper2
       - name: Configure and run
         run: |
           set -o pipefail
@@ -35,28 +54,15 @@ jobs:
           import struct
           p='inputs/global-metadata-v24.dat'
           b=bytearray(open(p,'rb').read())
-          # Standard v24.2 header pairs, mapped to the custom metadata's sections.
-          # offsets already shifted +12 in the normalized file.
-          mapping=[
-              (22,0x1c9c00c,0x598),   # metadataUsageLists (custom P23)
-              (23,0x1c9a12c,0x1ee0),  # metadataUsagePairs (custom P22)
-              (24,0x1d18c34,0xbb90),  # fieldRefs (custom P26)
-              (25,0x1d247c4,0x6e90),  # referencedAssemblies (custom P27)
-              (26,0x1c9c5a4,0x70080), # attributesInfo (custom P24)
-              (27,0x1d0c624,0xc610),  # attributeTypes (custom P25)
-              (28,0,0),               # unresolvedVirtualCallParameterTypes
-              (29,0,0),               # unresolvedVirtualCallParameterRanges
-              (30,0,0),               # windowsRuntimeTypeNames
-              (31,0x1d2b654,0x2c0c),  # exportedTypeDefinitions (custom P29)
-          ]
-          for idx,off,size in mapping:
-              struct.pack_into('<II',b,8+idx*8,off,size)
+          img_off,img_size=struct.unpack_from('<II',b,8+20*8)
+          for i in range(img_size//40):
+              struct.pack_into('<II',b,img_off+i*40+32,0,0)
           open(p,'wb').write(b)
-          print('mapped optional metadata sections')
+          print('zeroed image customAttribute ranges',img_size//40)
           PY
           python3 - <<'PY'
           import json
-          p='dumper/config.json'
+          p='dumper2/config.json'
           c=json.load(open(p))
           c.update({'RequireAnyKey':False,'GenerateDummyDll':False,'DumpAttribute':False,'DumpProperty':False,'DumpFieldOffset':True,'DumpMethodOffset':True,'GenerateStruct':True})
           json.dump(c,open(p,'w'),indent=2)
@@ -64,7 +70,7 @@ jobs:
           PY
           mkdir -p out
           set +e
-          dotnet dumper/Il2CppDumper.dll inputs/UnityFramework inputs/global-metadata-v24.dat out 2>&1 | tee dump.log
+          { echo 86c9250; echo 89630e8; } | dotnet dumper2/Il2CppDumper.dll inputs/UnityFramework inputs/global-metadata-v24.dat out 2>&1 | tee dump.log
           echo "EXIT=${PIPESTATUS[0]}" | tee exit.txt
           ls -lah out || true
       - name: Upload
