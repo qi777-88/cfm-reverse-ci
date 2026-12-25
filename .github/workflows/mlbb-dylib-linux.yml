@@ -19,6 +19,7 @@ jobs:
         run: |
           curl -L --fail -o sdk.zip https://raw.githubusercontent.com/iosnative557/ios-sdk/main/27.2/iPhoneOS.platform.zip
           unzip -q sdk.zip -d sdk
+          chmod -R u+w sdk
           find sdk -maxdepth 4 -name iPhoneOS.sdk -type d
           SDK=$(find sdk -maxdepth 4 -name iPhoneOS.sdk -type d | head -1)
           echo "SDK=$SDK" >> $GITHUB_ENV
