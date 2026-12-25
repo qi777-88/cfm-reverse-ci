@@ -1,0 +1,45 @@
+name: QingzhouData
+options:
+  bundleIdPrefix: com.qingzhou
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+targets:
+  QingzhouData:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: 轻舟数据工程
+        CFBundleName: QingzhouData
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocationWhenInUseUsageDescription: 用于展示本机位置信息
+        NSLocalNetworkUsageDescription: 本地抓包代理需要监听本机回环地址 127.0.0.1
+        UIBackgroundModes: [audio]
+        LSApplicationQueriesSchemes: [cydia, App-prefs, prefs, weixin, mqq, snssdk1128, xhsdiscover, sinaweibo, bilibili, alipay, taobao, tenvideo, orpheus, tg, whatsapp, instagram, youtube, spotify, twitter]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.qingzhou.dataengineering
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
