@@ -1,0 +1,37 @@
+name: MLBB Crash Diagnostics 4
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        required: false
+        default: diag4
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Download inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mlbb-2.2.38-inputs --repo qi777-88/cfm-reverse-ci -p mlbb_cn_inputs.zip --clobber
+          unzip -o mlbb_cn_inputs.zip -d inputs
+          ls -lh inputs
+      - name: Disassemble UnityFramework
+        run: |
+          mkdir -p out
+          OBJ=$(command -v llvm-objdump || command -v llvm-objdump-18 || ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1)
+          echo "OBJ=$OBJ"
+          $OBJ -d --no-show-raw-insn --start-address=0x3db15c0 --stop-address=0x3db1720 inputs/UnityFramework > out/thread_attach_impl.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3d9311c --stop-address=0x3d93240 inputs/UnityFramework > out/asm_lookup.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x7860348 --stop-address=0x78603c0 inputs/UnityFramework > out/pre_init.txt 2>&1 || true
+          $OBJ -d --no-show-raw-insn --start-address=0x3d9edb0 --stop-address=0x3d9ee40 inputs/UnityFramework > out/class_init_impl.txt 2>&1 || true
+          wc -l out/*.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.label }}
+          path: out
